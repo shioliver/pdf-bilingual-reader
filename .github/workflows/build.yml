@@ -23,8 +23,15 @@ jobs:
       - run: npx cap sync android
       - name: Fixed signing key
         run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
-      - name: Build
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Build (retry when Maven Central rate-limits)
+        run: |
+          cd android && chmod +x gradlew
+          for i in 1 2 3 4; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Build attempt $i failed, waiting before retry"
+            sleep 90
+          done
+          exit 1
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk PDF-Bilingual.apk
       - uses: actions/upload-artifact@v4
         with: { name: PDF-Bilingual-APK, path: PDF-Bilingual.apk }
